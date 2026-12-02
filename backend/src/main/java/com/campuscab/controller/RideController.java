@@ -1,7 +1,15 @@
-package com.campuscab;
+package com.campuscab.controller;
 
-import static com.campuscab.AuthController.id;
+import static com.campuscab.controller.AuthController.id;
 
+import com.campuscab.dto.Decision;
+import com.campuscab.dto.JoinRequest;
+import com.campuscab.dto.NewRide;
+import com.campuscab.dto.Notice;
+import com.campuscab.dto.Profile;
+import com.campuscab.dto.Ride;
+import com.campuscab.dto.Student;
+import com.campuscab.service.Store;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.security.Principal;
@@ -10,37 +18,21 @@ import java.util.*;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-class RideController {
+public class RideController {
 
   final Store store;
 
-  RideController(Store store) {
+  public RideController(Store store) {
     this.store = store;
   }
 
-  record Profile(
-    @NotBlank @Size(max = 80) String name,
-    @NotBlank @Size(max = 30) String blockNumber
-  ) {}
-
-  record NewRide(
-    @NotBlank @Size(max = 100) String destination,
-    @Size(min = 1, max = 100) String origin,
-    @NotNull Instant flightAt,
-    Instant pickupAt,
-    @NotNull @Min(2) @Max(8) Integer capacity,
-    @Size(max = 300) String notes
-  ) {}
-
-  record Decision(@NotNull Boolean accept) {}
-
   @PutMapping("/api/me")
-  Store.Student profile(Principal p, @Valid @RequestBody Profile body) {
+  Student profile(Principal p, @Valid @RequestBody Profile body) {
     return store.profile(id(p), body.name(), body.blockNumber());
   }
 
   @GetMapping("/api/rides")
-  List<Store.Ride> search(
+  List<Ride> search(
     Principal p,
     @RequestParam Instant flightAt,
     @RequestParam @NotBlank @Size(max = 100) String destination,
@@ -52,12 +44,12 @@ class RideController {
   }
 
   @GetMapping("/api/rides/suggestions")
-  List<Store.Ride> suggestions(Principal p) {
+  List<Ride> suggestions(Principal p) {
     return store.suggestions(id(p));
   }
 
   @PostMapping("/api/rides")
-  Store.Ride create(Principal p, @Valid @RequestBody NewRide r) {
+  Ride create(Principal p, @Valid @RequestBody NewRide r) {
     return store.create(
       id(p),
       r.destination(),
@@ -70,17 +62,17 @@ class RideController {
   }
 
   @GetMapping("/api/rides/mine")
-  List<Store.Ride> mine(Principal p) {
+  List<Ride> mine(Principal p) {
     return store.mine(id(p));
   }
 
   @PostMapping("/api/rides/{rideId}/requests")
-  Store.JoinRequest join(Principal p, @PathVariable long rideId) {
+  JoinRequest join(Principal p, @PathVariable long rideId) {
     return store.request(rideId, id(p));
   }
 
   @GetMapping("/api/requests")
-  List<Store.JoinRequest> requests(Principal p) {
+  List<JoinRequest> requests(Principal p) {
     return store.requests(id(p));
   }
 
@@ -104,7 +96,7 @@ class RideController {
   }
 
   @GetMapping("/api/notifications")
-  List<Store.Notice> notices(Principal p) {
+  List<Notice> notices(Principal p) {
     return store.notices(id(p));
   }
 

@@ -1,4 +1,4 @@
-package com.campuscab;
+package com.campuscab.config;
 
 import org.springframework.context.annotation.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -6,15 +6,15 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.*;
 
 @Configuration
-class SecurityConfig {
+public class SecurityConfig {
 
   @Bean
-  SecurityContextRepository securityContextRepository() {
+  public SecurityContextRepository securityContextRepository() {
     return new HttpSessionSecurityContextRepository();
   }
 
   @Bean
-  SecurityFilterChain security(
+  public SecurityFilterChain security(
     HttpSecurity http,
     SecurityContextRepository repo
   ) throws Exception {

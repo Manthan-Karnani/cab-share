@@ -1,5 +1,9 @@
-package com.campuscab;
+package com.campuscab.service;
 
+import com.campuscab.dto.JoinRequest;
+import com.campuscab.dto.Notice;
+import com.campuscab.dto.Ride;
+import com.campuscab.dto.Student;
 import java.sql.*;
 import java.time.*;
 import java.util.*;
@@ -12,10 +16,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional(isolation = Isolation.READ_COMMITTED)
-class Store {
+public class Store {
 
-  static final String CAMPUS = "MIT Manipal campus";
-  static final String KMC_CAMPUS = "KMC Manipal campus";
+  public static final String CAMPUS = "MIT Manipal campus";
+  public static final String KMC_CAMPUS = "KMC Manipal campus";
 
   static String campusName(String name) {
     return List.of(CAMPUS, KMC_CAMPUS)
@@ -27,60 +31,9 @@ class Store {
 
   final JdbcTemplate db;
 
-  Store(JdbcTemplate db) {
+  public Store(JdbcTemplate db) {
     this.db = db;
   }
-
-  record Student(long id, String phone, String name, String blockNumber) {
-    public boolean complete() {
-      return (
-        name != null &&
-        !name.isBlank() &&
-        blockNumber != null &&
-        !blockNumber.isBlank()
-      );
-    }
-  }
-
-  record Ride(
-    long id,
-    Student creator,
-    String destination,
-    String origin,
-    Instant flightAt,
-    Instant pickupAt,
-    int capacity,
-    String notes,
-    String status,
-    int occupied,
-    List<Student> members,
-    String myRequestStatus
-  ) {
-    Instant availableUntil() {
-      return pickupAt == null ? flightAt : pickupAt;
-    }
-  }
-
-  record JoinRequest(
-    long id,
-    long rideId,
-    Student student,
-    String status,
-    String destination,
-    String origin,
-    Instant flightAt,
-    Instant pickupAt,
-    boolean incoming,
-    Ride ride
-  ) {}
-
-  record Notice(
-    long id,
-    long rideId,
-    String message,
-    boolean read,
-    Instant createdAt
-  ) {}
 
   final RowMapper<Student> studentMapper = (r, n) ->
     new Student(
@@ -94,11 +47,11 @@ class Store {
     return timestamp == null ? null : timestamp.toInstant();
   }
 
-  static ResponseStatusException fail(HttpStatus status, String text) {
+  public static ResponseStatusException fail(HttpStatus status, String text) {
     return new ResponseStatusException(status, text);
   }
 
-  Student student(long id) {
+  public Student student(long id) {
     return db
       .query("SELECT * FROM students WHERE id=?", studentMapper, id)
       .stream()
@@ -117,7 +70,7 @@ class Store {
     return s;
   }
 
-  Student login(String phone) {
+  public Student login(String phone) {
     db.update(
       "INSERT INTO students(phone) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM students WHERE phone=?)",
       phone,
@@ -130,7 +83,7 @@ class Store {
     );
   }
 
-  Student profile(long id, String name, String block) {
+  public Student profile(long id, String name, String block) {
     db.update(
       "UPDATE students SET name=?,block_number=? WHERE id=?",
       name.trim(),
@@ -140,7 +93,7 @@ class Store {
     return student(id);
   }
 
-  Ride ride(long id, long viewer) {
+  public Ride ride(long id, long viewer) {
     return db
       .query(
         "SELECT * FROM rides WHERE id=?",
@@ -187,7 +140,7 @@ class Store {
       .orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Ride not found."));
   }
 
-  List<Ride> suggestions(long viewer) {
+  public List<Ride> suggestions(long viewer) {
     requireComplete(viewer);
     Timestamp now = Timestamp.from(Instant.now());
     return db
@@ -202,11 +155,11 @@ class Store {
       .toList();
   }
 
-  List<Ride> search(long viewer, Instant flight, String destination) {
+  public List<Ride> search(long viewer, Instant flight, String destination) {
     return search(viewer, flight, destination, CAMPUS);
   }
 
-  List<Ride> search(
+  public List<Ride> search(
     long viewer,
     Instant flight,
     String destination,
@@ -230,7 +183,7 @@ class Store {
       .toList();
   }
 
-  Ride create(
+  public Ride create(
     long creator,
     String destination,
     Instant flight,
@@ -249,7 +202,7 @@ class Store {
     );
   }
 
-  Ride create(
+  public Ride create(
     long creator,
     String destination,
     Instant flight,
@@ -308,7 +261,7 @@ class Store {
     return ride(id, creator);
   }
 
-  List<Ride> mine(long viewer) {
+  public List<Ride> mine(long viewer) {
     requireComplete(viewer);
     return db
       .query(
@@ -334,7 +287,7 @@ class Store {
     ) throw fail(HttpStatus.NOT_FOUND, "Ride not found.");
   }
 
-  JoinRequest request(long id, long viewer) {
+  public JoinRequest request(long id, long viewer) {
     Student s = requireComplete(viewer);
     lock(id);
     Ride r = ride(id, viewer);
@@ -379,7 +332,7 @@ class Store {
     );
   }
 
-  List<JoinRequest> requests(long viewer) {
+  public List<JoinRequest> requests(long viewer) {
     requireComplete(viewer);
     return db.query(
       "SELECT j.*,r.destination,r.origin,r.flight_at,r.pickup_at,r.creator_id FROM join_requests j JOIN rides r ON r.id=j.ride_id WHERE r.creator_id=? OR j.student_id=? ORDER BY j.created_at DESC",
@@ -401,7 +354,7 @@ class Store {
     );
   }
 
-  void decide(long requestId, long viewer, boolean accept) {
+  public void decide(long requestId, long viewer, boolean accept) {
     requireComplete(viewer);
     Long rideId = db
       .query(
@@ -450,7 +403,7 @@ class Store {
     );
   }
 
-  void cancel(long rideId, long viewer) {
+  public void cancel(long rideId, long viewer) {
     requireComplete(viewer);
     lock(rideId);
     Ride r = ride(rideId, viewer);
@@ -490,7 +443,7 @@ class Store {
     );
   }
 
-  List<Notice> notices(long viewer) {
+  public List<Notice> notices(long viewer) {
     requireComplete(viewer);
     return db.query(
       "SELECT * FROM notifications WHERE student_id=? ORDER BY created_at DESC,id DESC LIMIT 100",
@@ -506,7 +459,7 @@ class Store {
     );
   }
 
-  void readNotices(long viewer) {
+  public void readNotices(long viewer) {
     requireComplete(viewer);
     db.update(
       "UPDATE notifications SET is_read=TRUE WHERE student_id=?",

@@ -5,6 +5,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.campuscab.dto.Ride;
+import com.campuscab.service.Store;
 import java.time.Instant;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -60,7 +62,7 @@ class CampusCabIntegrationTest {
     return s.id();
   }
 
-  Store.Ride ride(int capacity) {
+  Ride ride(int capacity) {
     return store.create(host, "Airport", flight, pickup, capacity, "");
   }
 
@@ -143,7 +145,7 @@ class CampusCabIntegrationTest {
     );
     assertEquals(
       java.util.List.of(first.id(), second.id(), third.id()),
-      store.suggestions(alice).stream().map(Store.Ride::id).toList()
+      store.suggestions(alice).stream().map(Ride::id).toList()
     );
     mvc
       .perform(get("/api/rides/suggestions"))

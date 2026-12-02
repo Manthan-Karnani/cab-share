@@ -1,10 +1,14 @@
-package com.campuscab;
+package com.campuscab.controller;
 
-import static com.campuscab.Store.fail;
+import static com.campuscab.service.Store.fail;
 
+import com.campuscab.dto.Phone;
+import com.campuscab.dto.Student;
+import com.campuscab.dto.Verification;
+import com.campuscab.service.SmsService;
+import com.campuscab.service.Store;
 import jakarta.servlet.http.*;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Pattern;
 import java.security.Principal;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,7 +21,7 @@ import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-class AuthController {
+public class AuthController {
 
   final Store store;
   final SmsService sms;
@@ -26,7 +30,7 @@ class AuthController {
 
   record Window(long start, int count) {}
 
-  AuthController(
+  public AuthController(
     Store store,
     SmsService sms,
     SecurityContextRepository contexts
@@ -35,19 +39,6 @@ class AuthController {
     this.sms = sms;
     this.contexts = contexts;
   }
-
-  record Phone(
-    @Pattern(
-      regexp = "\\+[1-9][0-9]{7,14}",
-      message = "Use an international phone number, for example +919876543210"
-    )
-    String phone
-  ) {}
-
-  record Verification(
-    @Pattern(regexp = "[0-9]{6}", message = "Enter the six-digit code")
-    String code
-  ) {}
 
   @GetMapping("/api/config")
   Map<?, ?> config() {
@@ -106,7 +97,7 @@ class AuthController {
   }
 
   @PostMapping("/api/auth/verify")
-  Store.Student verify(
+  Student verify(
     @Valid @RequestBody Verification body,
     HttpServletRequest req,
     HttpServletResponse res
@@ -128,7 +119,7 @@ class AuthController {
         body.code() == null ||
         !sms.verify((String) session.getAttribute("otpPhone"), body.code())
       ) throw fail(HttpStatus.BAD_REQUEST, "Incorrect code. Please try again.");
-      Store.Student user = store.login(
+      Student user = store.login(
         (String) session.getAttribute("otpPhone")
       );
       session.removeAttribute("otpPhone");
@@ -147,12 +138,12 @@ class AuthController {
     }
   }
 
-  static long id(Principal p) {
+  public static long id(Principal p) {
     return Long.parseLong(p.getName());
   }
 
   @GetMapping("/api/me")
-  Store.Student me(Principal p) {
+  Student me(Principal p) {
     return store.student(id(p));
   }
 }

@@ -1,6 +1,6 @@
-package com.campuscab;
+package com.campuscab.service;
 
-import static com.campuscab.Store.fail;
+import static com.campuscab.service.Store.fail;
 
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,13 +10,13 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 
 @Service
-class SmsService {
+public class SmsService {
 
-  final boolean dev;
+  public final boolean dev;
   final String service;
   final RestClient client;
 
-  SmsService(
+  public SmsService(
     @Value("${app.otp-mode}") String mode,
     @Value("${app.twilio.account-sid}") String sid,
     @Value("${app.twilio.auth-token}") String token,
@@ -54,7 +54,7 @@ class SmsService {
     }
   }
 
-  void send(String phone) {
+  public void send(String phone) {
     if (dev) return;
     var f = new LinkedMultiValueMap<String, String>();
     f.add("To", phone);
@@ -62,7 +62,7 @@ class SmsService {
     call("/Verifications", f);
   }
 
-  boolean verify(String phone, String code) {
+  public boolean verify(String phone, String code) {
     if (dev) return code.equals("123456");
     var f = new LinkedMultiValueMap<String, String>();
     f.add("To", phone);

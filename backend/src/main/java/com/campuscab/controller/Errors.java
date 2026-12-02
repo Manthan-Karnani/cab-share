@@ -1,4 +1,4 @@
-package com.campuscab;
+package com.campuscab.controller;
 
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
-class Errors {
+public class Errors {
 
   @ExceptionHandler(ResponseStatusException.class)
   ResponseEntity<?> status(ResponseStatusException e) {
